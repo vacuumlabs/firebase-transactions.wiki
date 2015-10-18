@@ -14,17 +14,19 @@ complete. It's your responsibility to 'teach' server how to perform individual t
 done by writing 'transaction handlers'. 
 
 Example (from the tutorial): transaction-descriptor that describes transaction 'move X move from bank account of user A to bank account of user B' may be described such as:
-    {type: <pay>, 
-     data: { 
-       userFrom: <idUserFrom>, 
-       userTo: <idUserTo>, 
-       credit: <howMuchMoneyToTransfer>
-     }
+
+    {
+      type: "pay", 
+      data: { 
+        userFrom: <idUserFrom>, 
+        userTo: <idUserTo>, 
+        credit: <howMuchMoneyToTransfer>
+      }
     } 
+
 and the appropriate handler for the 'pay' type:
 
     const pay = ({read, set, push, abort, updateBy}, data) => {
-      let creditFrom, creditTo
       return updateBy(['user', data.userFrom, 'credit'], (c) => c - data.credit)
       .then(() => updateBy(['user', data.userTo, 'credit'], (c) => c + data.credit))
       .then(() => read(['user', data.userFrom, 'credit']))
@@ -34,6 +36,8 @@ and the appropriate handler for the 'pay' type:
         }
       })
     }
+
+
 
 ## ACID
 What guarantees do you have when you write transaction-handler-code:
@@ -45,12 +49,12 @@ What guarantees do you have when you write transaction-handler-code:
 - Feel free to ensure any consistency invariants; if you find anything smelly, you can abort the transaction any time.
 
 ## Limitations
+
 - Non-transactional part of the system may observe inconsistent state - i.e. if transaction makes 10
 writes, theoretically it is possible to observe (only) some of these writes already applied. Note
-however, that 
--- this can not happen only for non-transactional part of the system
--- even if transaction makes those 10 writes during 10 second interval, the inconsisnt state will be
+however, that a) this can not happen only for non-transactional part of the system and b) even if transaction makes those 10 writes during 10 second interval, the inconsistent state will be
 present for significantly less time
+
 - When writing transaction handler, you may use only some set of Firebase operations, at the moment: read,
   set, update, push. You mustn't use ad-hoc querying of your database (for example, by orderByX)
 
@@ -59,6 +63,20 @@ present for significantly less time
 based on randomized_complex test, we can process cca 50 transactions per second (each transaction
 makes 6 read / write operations on average). Of course, if there are lot of conflicts, the speed
 can decrease significantly.
+
+## Some Q&A
+Q: Do I really need this?
+A: If you don't, good for you! However, from our experience, almost any 
+
+Q: Inconsistent state here and there does not look as a justification for such additional complexity in my app.
+A: I'd argue, that for larger projects this actually makes things easier. The main point is: 
+
+Q: Why don't Firebase guys does not give their users such nice transactional behavior, if it is possible?
+A: I don't get that either. My guess is, they are trying to promote no-server style of doing apps and this violates the vision - you have to have server that runs your transactions. 
+
+
+
+
 
 ## License
 
