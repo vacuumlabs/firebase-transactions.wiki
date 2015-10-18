@@ -7,7 +7,7 @@ little. Some things are hard to achieve within Firebase; however, there are quit
 you got when using this.
 
 ## Rationale
-Firebase is doing great job in some aspects; however, 
+Firebase is doing great job in some aspects; however there are several not-so-awesome issues. 
 
 #### No proper transactions
 Ladies and gentlemen, say hello to the really old problem that relational-database old-fashioned guys use to scare NoSQL cool-kids for almost an decade: transferring funds. 
@@ -87,18 +87,21 @@ can decrease significantly.
 
 
 ## Some Q&A
+
 Q: Do I really need this?
 A: If you don't, good for you! However, from our experience, almost any no-hello-world needs some features of this. Only question is, whether to use this library, or do something yourself.
 
-Q: In the beginning, you said that validations are even bigger problem, than achieving transactional behavior. How 
+Q: In the beginning, you said that validations are even bigger problem, than achieving transactional behavior. How do I do validations when using Firebase-Transactions?
+A: First, 'transaction' collection (i.e. those place, where clients pushes transactions) should be 'push only': clients shouldn't be able read or modify submitted transactions. Second, 'userId' attribute should be present in all transactions clients are submitting; you should also validate, that presented 'userId' matched with the user, who is authenticated in Firebase (this can be achieved easily). Finally, once you have proper userId in the transaction data, all you have to do is to write the transaction handler properly; if user tries to do something not-allowed, just abort the transaction.
+
 Q: Isn't all of this against Firebase principles? Don't you lose all of the Firebase features, when doing this?
 A: First, let me tell you about what you don't lose: First, all the reading logic stays the same. Also, writing to fields that are not-business-critical, say, user's profile may be managed in a traditional way. It is only business-critical fields that have to be updated with this system. When you transactionally update such field, you lose the optimistic updates: Firebase client won't know about the change until the full roundtrip (transaction submission, performing transaction on the server, updates get back to the client) is completed. In my opinion, that's not huge.
+
+Q: Rate 50 transactions / second sounds nice, but what if someone DDOSses me by submitting transactions in a higher rate?
+A: If this happens, it's easy to tweak the system in a following way: Transactions gets submitted to the server using server's API; no client is able to write to 'transaction' collection directly. When this is so, you may easily limit the requests rate.
  
 Q: Why don't Firebase guys does not give their users such nice transactional behavior, if it is possible?
-A: I don't get that either. My guess is, they are trying to promote no-server style of doing apps and this violates the vision - you have to have server that runs your transactions. 
-
-
-
+A: I don't get that either. My guess is, they are trying to promote no-server style of doing apps and this violates the vision - you have to have server that runs your transactions. Since I don't see this as a burden, I'm happy with this solution.
 
 
 ## License
