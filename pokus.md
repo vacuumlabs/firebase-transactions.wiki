@@ -7,27 +7,29 @@ little. Some things are hard to achieve within Firebase; however, there are quit
 you got when using this.
 
 ## Rationale
-Firebase is doing great job in some aspects; however there are several not-so-awesome issues. 
+Firebase is doing great job in some aspects; but as Rich Hickey said: not everything is awesome.
 
 #### No proper transactions
 Ladies and gentlemen, say hello to the really old problem that relational-database old-fashioned guys use to scare NoSQL cool-kids for almost an decade: transferring funds. 
 
-John want to transfer 10 bucks to Emily. As easy as this may sound, there are several issues to think of: 
+John want to transfer 10 bucks to Emily: we have to subtract 10 bucks from his account and add 10 bucks to Emily's. 
+
+As easy as this may sound, there are several issues to think of: 
 - What if John does not have enough funds on his account?
 - What if John has enough funds on his account but tries to double-spend them (i.e. he transfers the money to Alice in the very moment as he transfer them to Emily)
 - What if Emily's account got closed (or, she close the account at the very same moment when the transfer happens)
 - What if the client lose his internet connection in the middle of this whole operation?
 
-Managing all the complexity that can happen here, is far from easy; and it is only simple transfer-funds what we are talking about! If only we have some transactional mechanism, that would allow us to focus only on the business logic and solve all those ugly corner cases for us!
+Managing all this complexity, is far from easy; and it is only simple transfer-funds what we are talking about! If only we have some transactional mechanism, that would allow us to focus only on the business logic and solve all those ugly corner cases for us!
 
 #### No way how to validate more complex operations
-Let's talk about the transfer-funds example a little more. Even if we somehow ignore non-transactional problems, the far bigger problem is: how do you set-up validation rules such that John can transfer funds to Emily? 
+Let's talk about the transfer-funds example a little more. Even if we somehow ignore non-transactional problems, far bigger problem exists! How do you set-up validation rules such that John can transfer funds to Emily? 
 
 Normally, you'd expect John being able to read (and maybe under some circumstances, modify) his own account. Definitely, he shouldn't be able neither read nor write to other users accounts. But, then how can he actually transfer the funds? 
 
-This is not a subtle issue; it's HUGE! You may spend months of happy hacking with Firebase and just a few days before initial release of your cool app, you may find out there is literally NO WAY how to secure the damn thing! 
+This is not a subtle issue; it's HUGE! You may spend months by happy hacking with Firebase and just a few days before initial release of your cool app, you may find out there is literally NO WAY how to secure the damn thing! 
 
-## How does it work
+## How does Firebase-Transactions work
 Instead of directly manipulating Firebase, client 'submits' transaction. More precisely, client writes
 transaction-descriptor-object into a specific Firebase 'directory'. The rest is done by server - it
 reads the transaction object, perform whatever is necessary and finally, marks the transaction as
@@ -47,7 +49,7 @@ Example (from the tutorial): transaction-descriptor that describes transaction '
 
 and the appropriate handler for the 'pay' type:
 
-    const pay = ({read, set, push, abort, updateBy}, data) => {
+    const payHandler = ({read, set, push, abort, updateBy}, data) => {
       return updateBy(['user', data.userFrom, 'credit'], (c) => c - data.credit)
       .then(() => updateBy(['user', data.userTo, 'credit'], (c) => c + data.credit))
       .then(() => read(['user', data.userFrom, 'credit']))
